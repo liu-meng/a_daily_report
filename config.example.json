@@ -1,0 +1,35 @@
+{
+  "name": "A股收盘分析报告系统",
+  "version": "1.0.0",
+  "output": {
+    "base_dir": "/path/to/output",
+    "file_pattern": "A股收盘分析_{{DATE}}.html",
+    "archive_days": 90
+  },
+  "telegram": {
+    "enabled": true,
+    "user_id": "YOUR_TELEGRAM_USER_ID",
+    "channel": "telegram"
+  },
+  "data_sources": {
+    "em_api_key": "YOUR_EM_API_KEY_HERE",
+    "sources": [
+      "东方财富妙想数据库",
+      "每日经济新闻",
+      "21世纪经济报道",
+      "南方财经网",
+      "金融界"
+    ]
+  },
+  "charts": {
+    "colors": {
+      "up": "#4ECDC4",
+      "down": "#FF6B6B",
+      "neutral": "#95A5A6"
+    }
+  },
+  "schedule": {
+    "cron_expression": "0 20 * * 1-5",
+    "timezone": "Asia/Shanghai"
+  }
+}

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{date_zh}}A股收盘分析 - 完整图表报告</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif; }
+        body { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); color: #333; line-height: 1.6; padding: 20px; min-height: 100vh; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header, .chart-card, .analysis-section { background: white; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
+        .header { text-align: center; padding: 30px; margin-bottom: 30px; border-left: 8px solid #3498db; }
+        .header h1 { color: #2c3e50; font-size: 32px; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 15px; }
+        .header .date { color: #6c757d; font-size: 18px; margin-bottom: 20px; }
+        .header .summary { display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; margin-top: 20px; }
+        .summary-item { text-align: center; padding: 15px 25px; background: #f8f9fa; border-radius: 10px; min-width: 180px; }
+        .summary-value { font-size: 28px; font-weight: bold; margin-bottom: 5px; }
+        .summary-value.negative, .trend-down { color: #2ecc71; }
+        .summary-value.positive, .trend-up { color: #e74c3c; }
+        .summary-label { color: #6c757d; font-size: 14px; }
+        .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px; margin-bottom: 40px; }
+        @media (max-width: 1200px) { .charts-grid { grid-template-columns: 1fr; } .chart-card.full-span { grid-column: span 1; } }
+        .chart-card { padding: 25px; transition: transform 0.3s ease; }
+        .chart-card:hover { transform: translateY(-5px); }
+        .chart-title { color: #2c3e50; font-size: 20px; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #e9ecef; display: flex; align-items: center; gap: 10px; }
+        .bar-chart, .volume-chart { height: 300px; display: flex; align-items: flex-end; justify-content: space-around; padding: 20px 0; position: relative; }
+        .bar-container { display: flex; flex-direction: column; align-items: center; width: 80px; }
+        .bar, .volume-bar, .limit-bar { width: 50px; border-radius: 8px 8px 0 0; transition: height 0.5s ease; position: relative; }
+        .bar.negative, .limit-bar.down { background: linear-gradient(to top, #2ecc71, #4ECDC4); }
+        .bar.positive, .limit-bar.up, .volume-bar { background: linear-gradient(to top, #e74c3c, #ff6b6b); }
+        .bar.neutral { background: linear-gradient(to top, #95a5a6, #bdc3c7); }
+        .bar-label { margin-top: 10px; font-weight: 600; color: #2c3e50; }
+        .bar-value { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); font-weight: bold; font-size: 14px; white-space: nowrap; }
+        .y-axis { position: absolute; left: 0; top: 0; bottom: 0; width: 40px; border-right: 2px solid #e9ecef; display: flex; flex-direction: column; justify-content: space-between; padding: 20px 5px; }
+        .y-tick { font-size: 12px; color: #6c757d; text-align: right; }
+        .pie-chart { height: 300px; display: flex; align-items: center; justify-content: center; position: relative; }
+        .pie-container { width: 200px; height: 200px; position: relative; }
+        .pie { width: 100%; height: 100%; border-radius: 50%; position: relative; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1); background: conic-gradient(#FF6B6B 0deg {{up_angle}}deg, #4ECDC4 {{up_angle}}deg 360deg); }
+        .pie-center { position: absolute; width: 90px; height: 90px; background: white; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 2px 8px rgba(0,0,0,0.1); }
+        .pie-legend { margin-left: 30px; }
+        .legend-item { display: flex; align-items: center; margin-bottom: 15px; gap: 10px; }
+        .legend-color { width: 16px; height: 16px; border-radius: 3px; }
+        .heatmap { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; height: 300px; }
+        .heatmap-cell { padding: 20px; border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; font-weight: bold; min-height: 120px; }
+        .heatmap-cell.positive { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .heatmap-cell.negative { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+        .heatmap-cell.neutral { background: linear-gradient(135deg, #95a5a6, #7f8c8d); }
+        .sector-name { font-size: 16px; margin-bottom: 8px; }
+        .sector-change { font-size: 24px; }
+        .limit-chart { height: 300px; display: flex; align-items: flex-end; justify-content: center; gap: 80px; padding: 20px 0; }
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .data-table th, .data-table td { padding: 14px 12px; border: 1px solid #e9ecef; text-align: left; }
+        .data-table th { background: #f8f9fa; color: #2c3e50; }
+        .analysis-section { padding: 30px; margin-bottom: 30px; }
+        .analysis-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        @media (max-width: 900px) { .analysis-grid { grid-template-columns: 1fr; } }
+        .analysis-card { background: #f8f9fa; border-radius: 12px; padding: 20px; }
+        .analysis-card h3 { margin-bottom: 12px; color: #2c3e50; }
+        .analysis-card p { margin-bottom: 10px; }
+        .footer { text-align: center; padding: 30px 20px; color: #6c757d; }
+        .data-source { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-bottom: 20px; }
+        .source-item { padding: 10px 20px; background: #f8f9fa; border-radius: 20px; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 {{date_zh}}A股收盘分析报告</h1>
+            <div class="date">数据日期：{{date_zh}} | 报告生成时间：{{generated_at}}</div>
+            <div class="summary">
+                <div class="summary-item"><div class="summary-value {{sse_trend}}">{{sse_change}}%</div><div class="summary-label">上证指数</div></div>
+                <div class="summary-item"><div class="summary-value {{szse_trend}}">{{szse_change}}%</div><div class="summary-label">深证成指</div></div>
+                <div class="summary-item"><div class="summary-value {{chi_next_trend}}">{{chi_next_change}}%</div><div class="summary-label">创业板指</div></div>
+                <div class="summary-item"><div class="summary-value">{{total_turnover}}</div><div class="summary-label">全市场成交额</div></div>
+                <div class="summary-item"><div class="summary-value neutral">{{flat_count}}只</div><div class="summary-label">平盘个股</div></div>
+                <div class="summary-item"><div class="summary-value negative">{{decliners}}只</div><div class="summary-label">下跌个股</div></div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-title">📈 主要指数涨跌幅对比</div>
+                <div class="bar-chart">
+                    <div class="y-axis"><div class="y-tick">{{axis_top}}</div><div class="y-tick">{{axis_mid1}}</div><div class="y-tick">{{axis_mid2}}</div><div class="y-tick">{{axis_bottom}}</div></div>
+                    <div class="bar-container"><div class="bar {{sse_trend}}" style="height: {{sse_bar_height}}px;"><div class="bar-value">{{sse_change}}%</div></div><div class="bar-label">上证指数</div></div>
+                    <div class="bar-container"><div class="bar {{szse_trend}}" style="height: {{szse_bar_height}}px;"><div class="bar-value">{{szse_change}}%</div></div><div class="bar-label">深证成指</div></div>
+                    <div class="bar-container"><div class="bar {{chi_next_trend}}" style="height: {{chi_next_bar_height}}px;"><div class="bar-value">{{chi_next_change}}%</div></div><div class="bar-label">创业板指</div></div>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">🥧 市场涨跌分布</div>
+                <div class="pie-chart">
+                    <div class="pie-container">
+                        <div class="pie"></div>
+                        <div class="pie-center"><div style="font-size: 14px; color: #6c757d;">总计</div><div style="font-size: 20px; font-weight: bold; color: #2c3e50;">{{total_stocks}}只</div></div>
+                    </div>
+                    <div class="pie-legend">
+                        <div class="legend-item"><div class="legend-color" style="background: #FF6B6B;"></div><div><div style="font-weight: bold;">上涨个股</div><div style="font-size: 12px; color: #6c757d;">{{gainers}}只 ({{up_percent}}%)</div></div></div>
+                        <div class="legend-item"><div class="legend-color" style="background: #4ECDC4;"></div><div><div style="font-weight: bold;">下跌个股</div><div style="font-size: 12px; color: #6c757d;">{{decliners}}只 ({{down_percent}}%)</div></div></div>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: 15px; color: #6c757d; font-size: 14px;">{{breadth_summary}}</div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">🔥 板块涨跌幅热力图</div>
+                <div class="heatmap">
+                    <div class="heatmap-cell {{sector1_trend}}"><div class="sector-name">{{sector1_name}}</div><div class="sector-change">{{sector1_change}}</div></div>
+                    <div class="heatmap-cell {{sector2_trend}}"><div class="sector-name">{{sector2_name}}</div><div class="sector-change">{{sector2_change}}</div></div>
+                    <div class="heatmap-cell {{sector3_trend}}"><div class="sector-name">{{sector3_name}}</div><div class="sector-change">{{sector3_change}}</div></div>
+                    <div class="heatmap-cell {{sector4_trend}}"><div class="sector-name">{{sector4_name}}</div><div class="sector-change">{{sector4_change}}</div></div>
+                </div>
+                <div style="text-align: center; margin-top: 15px; color: #6c757d; font-size: 14px;">颜色越红表示涨幅越大，越绿表示跌幅越大</div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">💰 主要指数成交额对比</div>
+                <div class="volume-chart">
+                    <div class="y-axis"><div class="y-tick">{{vol_axis_top}}</div><div class="y-tick">{{vol_axis_mid1}}</div><div class="y-tick">{{vol_axis_mid2}}</div><div class="y-tick">{{vol_axis_bottom}}</div></div>
+                    <div class="bar-container"><div class="volume-bar" style="height: {{sse_volume_height}}px;"><div class="bar-value">{{sse_volume_label}}</div></div><div class="bar-label">上证指数</div></div>
+                    <div class="bar-container"><div class="volume-bar" style="height: {{szse_volume_height}}px;"><div class="bar-value">{{szse_volume_label}}</div></div><div class="bar-label">深证成指</div></div>
+                    <div class="bar-container"><div class="volume-bar" style="height: {{chi_next_volume_height}}px;"><div class="bar-value">{{chi_next_volume_label}}</div></div><div class="bar-label">创业板指</div></div>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">⚡ 涨停跌停数量对比</div>
+                <div class="limit-chart">
+                    <div class="bar-container"><div class="limit-bar up" style="height: {{limit_up_height}}px;"><div class="bar-value">{{limit_up}}只</div></div><div class="bar-label">涨停</div></div>
+                    <div class="bar-container"><div class="limit-bar down" style="height: {{limit_down_height}}px;"><div class="bar-value">{{limit_down}}只</div></div><div class="bar-label">跌停</div></div>
+                </div>
+                <div style="text-align: center; margin-top: 15px; color: #6c757d; font-size: 14px;">{{limit_summary}}</div>
+                <div style="text-align: center; margin-top: 5px; color: #999; font-size: 12px;">{{limit_note}}</div>
+            </div>
+
+            <div class="chart-card full-span" style="grid-column: span 2;">
+                <div class="chart-title">📋 关键市场指标</div>
+                <table class="data-table">
+                    <thead><tr><th>指标类别</th><th>具体指标</th><th>数值</th><th>变化/说明</th></tr></thead>
+                    <tbody>
+                        <tr><td rowspan="3">指数表现</td><td>上证指数涨跌幅</td><td class="trend-{{sse_trend_class}}">{{sse_change}}%</td><td>收盘{{sse_close}}点</td></tr>
+                        <tr><td>深证成指涨跌幅</td><td class="trend-{{szse_trend_class}}">{{szse_change}}%</td><td>收盘{{szse_close}}点</td></tr>
+                        <tr><td>创业板指涨跌幅</td><td class="trend-{{chi_next_trend_class}}">{{chi_next_change}}%</td><td>收盘{{chi_next_close}}点</td></tr>
+                        <tr><td rowspan="4">市场广度</td><td>上涨个股数量</td><td class="trend-up">{{gainers}}只</td><td>占全市场{{up_percent}}%</td></tr>
+                        <tr><td>平盘个股数量</td><td>{{flat_count}}只</td><td>占全市场{{flat_percent}}%</td></tr>
+                        <tr><td>下跌个股数量</td><td class="trend-down">{{decliners}}只</td><td>占全市场{{down_percent}}%</td></tr>
+                        <tr><td>涨跌停数量</td><td>{{limit_up}}/{{limit_down}}只</td><td>涨停{{limit_up}}只，跌停{{limit_down}}只</td></tr>
+                        <tr><td rowspan="2">资金面</td><td>全市场成交额</td><td>{{total_turnover}}</td><td>{{turnover_comment}}</td></tr>
+                        <tr><td>全市场主力净流入（当前口径）</td><td class="trend-{{capital_flow_trend_class}}">{{capital_flow_label}}</td><td>{{capital_flow_comment}}</td></tr>
+                        <tr><td>板块观察</td><td>热力图代表板块</td><td>{{sector_overview}}</td><td>{{sector_comment}}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="analysis-section">
+            <div class="chart-title">🔍 市场分析与投资建议</div>
+            <div class="analysis-grid">
+                <div class="analysis-card"><h3>📉 市场特征</h3><p>{{feature_1}}</p><p>{{feature_2}}</p><p>{{feature_3}}</p></div>
+                <div class="analysis-card"><h3>🎯 短期策略</h3><p>{{strategy_1}}</p><p>{{strategy_2}}</p><p>{{strategy_3}}</p><p>{{strategy_4}}</p></div>
+                <div class="analysis-card"><h3>💰 资金流向分析</h3><p>{{flow_1}}</p><p>{{flow_2}}</p><p>{{flow_3}}</p><p>{{flow_4}}</p></div>
+                <div class="analysis-card"><h3>📊 技术面观察</h3><p>{{tech_1}}</p><p>{{tech_2}}</p><p>{{tech_3}}</p><p>{{tech_4}}</p></div>
+            </div>
+            <div style="margin-top: 30px; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; color: white;">
+                <h3 style="color: white; margin-bottom: 15px;">💡 核心观点</h3>
+                <p>{{core_view}}</p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="data-source">
+                <div class="source-item">数据来源：东方财富妙想数据库</div>
+                <div class="source-item">资讯来源：MX_FinSearch</div>
+                <div class="source-item">分析支持：OpenClaw Report Engine</div>
+                <div class="source-item">报告编号：{{report_id}}</div>
+            </div>
+            <p style="margin-top: 20px;">📊 本报告基于MX金融分析技能自动生成，数据截止{{date_zh}}收盘</p>
+            <p>⏱ 报告生成时间：{{generated_at}}</p>
+            <p>⚡ 分析工具：OpenClaw MX_FinSearch + MX_FinData</p>
+            <p style="margin-top: 30px; color: #95a5a6; font-size: 12px;">© 2026 智能金融分析报告 | 生成于 OpenClaw 平台</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const bars = document.querySelectorAll('.bar, .volume-bar, .limit-bar');
+            bars.forEach(bar => {
+                const originalHeight = bar.style.height;
+                bar.style.height = '0px';
+                setTimeout(() => { bar.style.height = originalHeight; }, 300);
+            });
+            const heatmapCells = document.querySelectorAll('.heatmap-cell');
+            heatmapCells.forEach(cell => {
+                cell.addEventListener('mouseenter', function() { this.style.boxShadow = '0 8px 25px rgba(0,0,0,0.2)'; });
+                cell.addEventListener('mouseleave', function() { this.style.boxShadow = 'none'; });
+            });
+        });
+    </script>
+</body>
+</html>
